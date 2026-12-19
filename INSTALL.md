@@ -6,7 +6,9 @@ Nib is installed with **Sideloadly** on Windows and signed with your own free Ap
 
 1. **Swap to the website versions of iTunes and iCloud.** Sideloadly does not work with the Microsoft Store versions.
    - Settings → Apps → Installed apps: uninstall **iTunes**, **iCloud** and **Apple Devices** (the Microsoft Store ones).
-   - Install the website versions using the download links on the Sideloadly homepage (https://sideloadly.io). Use iTunes 64-bit.
+   - Install the website versions (both download straight from Apple):
+     - iTunes 64-bit: https://www.apple.com/itunes/download/win64
+     - iCloud: https://updates.cdn-apple.com/2020/windows/001-39935-20200911-1A70AA56-F448-11EA-8CC0-99D41950005E/iCloudSetup.exe (an older 2020 build, the one Sideloadly links to)
    - Sign back in to iCloud afterwards if you use iCloud Drive or Photos on the PC.
    - The website iTunes brings its own Apple Mobile Device Service, which Nib's USB link also uses.
 2. **Install Sideloadly** from https://sideloadly.io.
