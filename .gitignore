@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+test-output/
+*.ipa
+build/
+DerivedData/
+.env*
+*.key
+*.p12
+*.mobileprovision
