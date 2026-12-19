@@ -10,3 +10,7 @@ DerivedData/
 *.key
 *.p12
 *.mobileprovision
+ios/Nib/Info.plist
+ios/Nib.xcodeproj/
+ios/Payload/
+ios/build.log
