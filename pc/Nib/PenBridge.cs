@@ -85,7 +85,8 @@ public sealed class PenBridge : IDisposable
     {
         var (x, y) = map.ToScreen(p.X, p.Y);
         var (tx, ty) = PenInjector.TiltFromAltAz(p.Altitude, p.Azimuth);
-        int rot = (int)Math.Round(p.Roll * 180 / Math.PI);
+        // iOS measures barrel roll the opposite way round to Windows (checked by twisting a rotation brush in Moko)
+        int rot = (int)Math.Round(-p.Roll * 180 / Math.PI);
         bool contact = p.Phase is PenPhase.Down or PenPhase.Move;
         bool inRange = p.Phase is PenPhase.Hover or PenPhase.Down or PenPhase.Move or PenPhase.Up;
         return new PenState(x, y, inRange, contact, contact ? p.Pressure : 0, tx, ty, rot);

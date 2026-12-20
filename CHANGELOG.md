@@ -24,6 +24,7 @@ All notable changes to Nib (iPad + Apple Pencil Pro as a wired pen tablet for Wi
 - The iPad app (now version 0.2.0) sends all the Pencil samples of each screen refresh in one go, and stops sending hover messages while the tip is touching, so a stroke can't break when the tip lands.
 
 ### Fixed
+- Twisting the Pencil turned rotation brushes the wrong way; they now turn the same way as the Pencil.
 - The degree sign next to the tilt and roll values showed as "Â°" in the live view and on the iPad readout.
 
 ### Build

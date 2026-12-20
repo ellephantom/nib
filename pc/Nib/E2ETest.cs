@@ -149,7 +149,7 @@ static class E2ETest
                     double roll = rollDeg > 180 ? rollDeg - 360 : rollDeg;   // iOS gives -180..180
                     bridge.Handle(Pkt(i == 0 ? PenPhase.Down : PenPhase.Move, pts[i], pressure, tl.alt, tl.az, roll));
                     injectTimes.Add(NibLink.PcNow);
-                    expected.Add(new Expected(pts[i].X, pts[i].Y, (uint)Math.Clamp(MathF.Round(pressure * 1024), 1, 1024), tl.tx, tl.ty, (uint)rollDeg));
+                    expected.Add(new Expected(pts[i].X, pts[i].Y, (uint)Math.Clamp(MathF.Round(pressure * 1024), 1, 1024), tl.tx, tl.ty, (uint)((360 - rollDeg) % 360)));
                     if (i % 4 == 3) Thread.Sleep(16);   // the iPad sends bursts of 4 samples once per 60 Hz frame
                 }
                 bridge.Handle(Pkt(PenPhase.Up, pts[^1], 0, 90, 0, 0));
