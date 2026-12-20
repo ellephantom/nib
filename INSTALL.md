@@ -44,7 +44,7 @@ Free Apple ID limits: at most 3 sideloaded apps at once, and 10 new app IDs per 
 
 ## Installing Nib on the PC
 
-Nib for Windows lives in `D:\Program Files\Nib`, with a Start menu shortcut. To install it, or to update it after a change:
+Nib for Windows lives in `D:\Tools\Nib`, with a Start menu shortcut. To install it, or to update it after a change:
 
 1. Quit Nib if it's running (right-click the tray icon → **Quit Nib**).
 2. In PowerShell, run `D:\Projects\Nib\tool\install.ps1`.

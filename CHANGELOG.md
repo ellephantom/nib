@@ -29,7 +29,7 @@ All notable changes to Nib (iPad + Apple Pencil Pro as a wired pen tablet for Wi
   - Pencil buttons: choose what squeeze and double-tap do: switch brush and eraser, eyedropper, undo, redo, a key combination you record, or nothing. The brush and eraser keys can be changed.
   - General: pen input on or off, and whether Windows draws its pen cursor dot and tap ripples.
 - Ctrl+Alt+M switches the iPad to the next monitor from anywhere, with a brief outline showing where it now draws. The tray menu has a "Draw on" list for the same.
-- Installer: `tool\install.ps1` puts Nib in `D:\Program Files\Nib` with a Start menu shortcut (INSTALL.md explains).
+- Installer: `tool\install.ps1` puts Nib in `D:\Tools\Nib` with a Start menu shortcut (INSTALL.md explains).
 
 ### Changed
 - Double-clicking the tray icon now opens Settings; the live view is in the tray menu and in Settings.

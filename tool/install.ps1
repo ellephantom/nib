@@ -1,7 +1,8 @@
-# Installs Nib for Windows into D:\Program Files\Nib (or the folder you give) and adds a Start menu shortcut.
+# Installs Nib for Windows into D:\Tools\Nib (or the folder you give) and adds a Start menu shortcut.
+# (Not D:\Program Files: only administrators can add folders there, so every update would need an admin prompt.)
 # Run it again to update. Quit Nib from its tray icon first.
-#   tool\install.ps1 [-Dir "D:\Program Files\Nib"]
-param([string]$Dir = 'D:\Program Files\Nib')
+#   tool\install.ps1 [-Dir "D:\Tools\Nib"]
+param([string]$Dir = 'D:\Tools\Nib')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 
