@@ -11,6 +11,7 @@ import Foundation
 //   5 Pong   (24 B): u8 type, 7 x u8 0, f64 pc time (echoed), f64 ipad time
 // PC -> iPad
 //   4 Ping   (16 B): u8 type, 7 x u8 0, f64 pc time
+//   6 Area   (20 B): u8 type, 3 x u8 0, f32 x, f32 y, f32 width, f32 height: the part of the surface (0..1) that maps to the screen
 // Times are seconds on the iPad's uptime clock (the same clock as UITouch.timestamp).
 
 enum PenPhase: UInt8 { case hover = 0, down = 1, move = 2, up = 3, cancel = 4, hoverExit = 5 }
@@ -28,6 +29,7 @@ struct PacketWriter {
 enum Packet {
     static let protocolVersion: UInt8 = 1
     static let pingSize = 16
+    static let areaSize = 20
 
     static func pen(_ phase: PenPhase, time: Double, x: Float, y: Float, pressure: Float,
                     altitude: Float, azimuth: Float, roll: Float, z: Float, estimated: Bool) -> Data {

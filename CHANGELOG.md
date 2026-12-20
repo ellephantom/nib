@@ -14,6 +14,14 @@ All notable changes to Nib (iPad + Apple Pencil Pro as a wired pen tablet for Wi
 - Nib tray app for Windows: finds the iPad over USB through Apple's own service and connects to the Nib app on it. It reconnects by itself after unplugging, after closing and reopening Nib, or when the iPad sleeps. The tray icon is grey when there's no iPad, amber when it's waiting for the Nib app, and blue when connected.
 - Live view window (double-click the tray icon): link status, samples per second, USB round-trip time, pen latency, the live Pencil values, squeeze/double-tap counts, and a preview of what you draw on the iPad.
 - INSTALL.md: step-by-step install and 7-day refresh with Sideloadly and a free Apple ID.
+- Drawing on the iPad now moves a real Windows pen on your main monitor, with pressure, tilt, barrel rotation and hover, so it works in Photoshop, Moko and any other pen app. Each sample is passed to Windows the moment it arrives.
+- The iPad is mapped to the screen with the proportions kept: it uses a full-width band of the iPad with the screen's shape, so circles stay round and every corner of the screen is reachable. The iPad dims the area outside that band and outlines it.
+- "Pen input" switch in the tray menu, to turn the pen off without unplugging (it's on by default).
+- The live view shows whether pen input is on, the screen size it's mapped to, and the mapped band on the iPad preview.
+- If the iPad never reports that the Pencil has left (for example, if the cable is pulled mid-stroke), Nib lifts the Windows pen by itself after half a second.
+
+### Changed
+- The iPad app (now version 0.2.0) sends all the Pencil samples of each screen refresh in one go, and stops sending hover messages while the tip is touching, so a stroke can't break when the tip lands.
 
 ### Fixed
 - The degree sign next to the tilt and roll values showed as "Â°" in the live view and on the iPad readout.

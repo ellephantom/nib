@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import CoreGraphics
 
 /// TCP server on the iPad. Over USB the PC reaches it through Apple's usbmuxd, which arrives on the loopback interface,
 /// so we only listen there (no Local Network permission prompt). One PC at a time; a new connection replaces the old one.
@@ -15,6 +16,8 @@ final class Link {
 
     /// Called on the main thread with a short status text.
     var onStatus: ((String) -> Void)?
+    /// Called on the main thread with the part of the surface (0..1) that the PC maps to its screen.
+    var onArea: ((CGRect) -> Void)?
 
     private func setStatus(_ s: String) { DispatchQueue.main.async { self.onStatus?(s) } }
 
@@ -98,13 +101,27 @@ final class Link {
     private func handle(_ data: Data, _ c: NWConnection) {
         inbox.append(data)
         while let type = inbox.first {
-            guard type == 4 else { inbox.removeAll(); return }   // unknown: drop what we have
-            guard inbox.count >= Packet.pingSize else { return }
-            let packet = Data(inbox.prefix(Packet.pingSize))
-            inbox = Data(inbox.dropFirst(Packet.pingSize))
-            let bits = packet.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 8, as: UInt64.self) }
-            let pcTime = Double(bitPattern: UInt64(littleEndian: bits))
-            c.send(content: Packet.pong(pcTime: pcTime, ipadTime: ProcessInfo.processInfo.systemUptime), completion: .idempotent)
+            let size: Int
+            switch type {
+            case 4: size = Packet.pingSize
+            case 6: size = Packet.areaSize
+            default: inbox.removeAll(); return   // unknown: drop what we have
+            }
+            guard inbox.count >= size else { return }
+            let packet = Data(inbox.prefix(size))
+            inbox = Data(inbox.dropFirst(size))
+            if type == 4 {
+                let bits = packet.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 8, as: UInt64.self) }
+                let pcTime = Double(bitPattern: UInt64(littleEndian: bits))
+                c.send(content: Packet.pong(pcTime: pcTime, ipadTime: ProcessInfo.processInfo.systemUptime), completion: .idempotent)
+            } else {
+                let f: (Int) -> CGFloat = { at in
+                    let bits = packet.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: at, as: UInt32.self) }
+                    return CGFloat(Float(bitPattern: UInt32(littleEndian: bits)))
+                }
+                let area = CGRect(x: f(4), y: f(8), width: f(12), height: f(16))
+                DispatchQueue.main.async { self.onArea?(area) }
+            }
         }
     }
 }

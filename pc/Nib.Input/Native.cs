@@ -93,6 +93,10 @@ public static class Native
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool GetPointerPenInfo(uint pointerId, out POINTER_PEN_INFO penInfo);
 
+    /// <summary>All samples merged into one pointer message, newest first (entries in: array size, out: count).</summary>
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool GetPointerPenInfoHistory(uint pointerId, ref uint entriesCount, [Out] POINTER_PEN_INFO[] penInfo);
+
     [DllImport("user32.dll")]
     public static extern bool GetCursorPos(out POINT p);
 

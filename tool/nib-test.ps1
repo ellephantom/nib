@@ -2,6 +2,8 @@
 #   nib-test.ps1 start                 build and start a test copy (fails if Nib is already running)
 #   nib-test.ps1 status                link status, timing and last Pencil values as JSON
 #   nib-test.ps1 screenshot [PATH]     PNG of the live view (default test-output\live.png)
+#   nib-test.ps1 inject on|off         let the test copy move the real Windows pen (off by default)
+#   nib-test.ps1 e2e [DIR]             end-to-end pen test in a small window on the main monitor (default test-output)
 #   nib-test.ps1 stop                  quit the test copy
 param([Parameter(Position = 0)][string]$Command = 'status', [Parameter(Position = 1)][string]$Arg)
 $ErrorActionPreference = 'Stop'
@@ -43,6 +45,10 @@ switch ($Command) {
         if (-not $Arg) { $Arg = Join-Path $root 'test-output\live.png' }
         New-Item -ItemType Directory -Force (Split-Path $Arg) | Out-Null
         Send-NibCommand "screenshot $([IO.Path]::GetFullPath($Arg))"
+    }
+    'e2e' {
+        if (-not $Arg) { $Arg = Join-Path $root 'test-output' }
+        Send-NibCommand "e2e $([IO.Path]::GetFullPath($Arg))"
     }
     default { Send-NibCommand "$Command $Arg".Trim() }
 }

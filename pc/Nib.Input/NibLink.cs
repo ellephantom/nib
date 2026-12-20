@@ -1,10 +1,10 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Net.Sockets;
 
 namespace Nib.Input;
 
-// Mirrors ios/Nib/Packet.swift.
+// Mirrors ios/Nib/Packet.swift (the wire format is documented there).
 public enum PenPhase : byte { Hover = 0, Down = 1, Move = 2, Up = 3, Cancel = 4, HoverExit = 5 }
 
 public readonly record struct PenPacket(PenPhase Phase, bool Estimated, double Time, float X, float Y, float Pressure,
@@ -177,13 +177,31 @@ public sealed class NibLink : IDisposable
         }
     }
 
+    readonly object _sendLock = new();
+
     void SendPing(Socket s)
     {
         Span<byte> p = stackalloc byte[16];
         p.Clear();
         p[0] = 4;
         BinaryPrimitives.WriteDoubleLittleEndian(p[8..], PcNow);
-        s.Send(p);
+        lock (_sendLock) s.Send(p);
+    }
+
+    /// <summary>Tells the iPad which part of its surface maps to the screen, so it can show it. False if not connected.</summary>
+    public bool SendArea(UnitRect a)
+    {
+        var s = _socket;
+        if (s == null) return false;
+        Span<byte> p = stackalloc byte[20];
+        p.Clear();
+        p[0] = 6;
+        BinaryPrimitives.WriteSingleLittleEndian(p[4..], a.X);
+        BinaryPrimitives.WriteSingleLittleEndian(p[8..], a.Y);
+        BinaryPrimitives.WriteSingleLittleEndian(p[12..], a.Width);
+        BinaryPrimitives.WriteSingleLittleEndian(p[16..], a.Height);
+        try { lock (_sendLock) s.Send(p); return true; }
+        catch { return false; }
     }
 
     static int Size(byte type) => type switch { 1 => 40, 2 => 20, 3 => 20, 5 => 24, _ => -1 };

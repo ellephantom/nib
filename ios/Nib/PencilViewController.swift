@@ -8,7 +8,10 @@ struct PenSample {
 
 /// Full-screen black surface. Only Apple Pencil touches are used; fingers (and a resting palm) are ignored.
 final class PencilView: UIView {
-    var onSample: ((PenSample, Double, Bool) -> Void)?
+    /// All samples of one touch event, already encoded, so they go to the PC in a single send. Plus the newest sample and the count.
+    var onBatch: ((Data, PenSample, Int) -> Void)?
+    /// True while the Pencil tip is on the glass (hover messages are held back then).
+    private(set) var touching = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -24,7 +27,14 @@ final class PencilView: UIView {
 
     private func handle(_ touches: Set<UITouch>, _ event: UIEvent?, _ phase: PenPhase) {
         let w = max(bounds.width, 1), h = max(bounds.height, 1)
+        var batch = Data()
+        var newest: PenSample?
+        var count = 0
+        defer {
+            if let newest { onBatch?(batch, newest, count) }
+        }
         for touch in touches where touch.type == .pencil {
+            touching = phase == .down || phase == .move
             let all = event?.coalescedTouches(for: touch) ?? [touch]
             for (i, t) in all.enumerated() {
                 let last = i == all.count - 1
@@ -43,7 +53,10 @@ final class PencilView: UIView {
                 let s = PenSample(phase: p, x: Float(loc.x / w), y: Float(loc.y / h), pressure: pressure,
                                   altitude: Float(t.altitudeAngle), azimuth: Float(t.azimuthAngle(in: self)),
                                   roll: Float(t.rollAngle), z: 0)
-                onSample?(s, t.timestamp, t.estimatedProperties.contains(.force))
+                batch.append(Packet.pen(s.phase, time: t.timestamp, x: s.x, y: s.y, pressure: s.pressure, altitude: s.altitude,
+                                        azimuth: s.azimuth, roll: s.roll, z: s.z, estimated: t.estimatedProperties.contains(.force)))
+                newest = s
+                count += 1
             }
         }
     }
@@ -55,6 +68,9 @@ final class PencilViewController: UIViewController, UIPencilInteractionDelegate 
     private let dot = UIView()
     private lazy var feedback = UICanvasFeedbackGenerator(view: pencilView)
     private var displayLink: CADisplayLink?
+    private let outside = CAShapeLayer()     // dims the part of the iPad that isn't mapped to the screen
+    private let edge = CAShapeLayer()        // a faint outline around the mapped part
+    private var area = CGRect(x: 0, y: 0, width: 1, height: 1)
 
     private var debugOn = UserDefaults.standard.object(forKey: "debugReadout") as? Bool ?? true
     private var linkStatus = "starting"
@@ -72,12 +88,12 @@ final class PencilViewController: UIViewController, UIPencilInteractionDelegate 
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        pencilView.onSample = { [weak self] s, time, estimated in
-            Link.shared.send(Packet.pen(s.phase, time: time, x: s.x, y: s.y, pressure: s.pressure,
-                                        altitude: s.altitude, azimuth: s.azimuth, roll: s.roll, z: s.z, estimated: estimated))
-            self?.note(s)
+        pencilView.onBatch = { [weak self] data, newest, count in
+            Link.shared.send(data)
+            self?.note(newest, count: count)
         }
         Link.shared.onStatus = { [weak self] in self?.linkStatus = $0 }
+        Link.shared.onArea = { [weak self] in self?.showArea($0) }
 
         let hover = UIHoverGestureRecognizer(target: self, action: #selector(hovered(_:)))
         pencilView.addGestureRecognizer(hover)
@@ -91,6 +107,15 @@ final class PencilViewController: UIViewController, UIPencilInteractionDelegate 
         threeFingers.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
         threeFingers.cancelsTouchesInView = false
         pencilView.addGestureRecognizer(threeFingers)
+
+        outside.fillRule = .evenOdd
+        outside.fillColor = UIColor(white: 0.09, alpha: 1).cgColor
+        edge.fillColor = nil
+        edge.strokeColor = UIColor(red: 0.45, green: 0.8, blue: 1, alpha: 0.35).cgColor
+        edge.lineWidth = 1
+        edge.lineDashPattern = [6, 6]
+        pencilView.layer.addSublayer(outside)
+        pencilView.layer.addSublayer(edge)
 
         readout.numberOfLines = 0
         readout.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
@@ -116,10 +141,32 @@ final class PencilViewController: UIViewController, UIPencilInteractionDelegate 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         let b = pencilView.bounds
-        readout.frame = CGRect(x: 24, y: 20, width: b.width - 48, height: 140)
+        layoutArea()
+        readout.frame = CGRect(x: 24, y: max(20, area.minY * b.height + 12), width: b.width - 48, height: 140)
         let screen = view.window?.windowScene?.screen
         Link.shared.setHello(Packet.hello(width: Float(b.width), height: Float(b.height),
                                           scale: Float(screen?.scale ?? 2), fps: Float(screen?.maximumFramesPerSecond ?? 60)))
+    }
+
+    // MARK: the mapped area (sent by the PC)
+
+    private func showArea(_ a: CGRect) {
+        let full = CGRect(x: 0, y: 0, width: 1, height: 1)
+        area = a.intersection(full).isEmpty ? full : a.intersection(full)
+        view.setNeedsLayout()
+    }
+
+    private func layoutArea() {
+        let b = pencilView.bounds
+        let r = CGRect(x: area.minX * b.width, y: area.minY * b.height, width: area.width * b.width, height: area.height * b.height)
+        let whole = area.width > 0.999 && area.height > 0.999
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let dim = UIBezierPath(rect: b)
+        dim.append(UIBezierPath(rect: r))
+        outside.path = whole ? nil : dim.cgPath
+        edge.path = whole ? nil : UIBezierPath(rect: r.insetBy(dx: 0.5, dy: 0.5)).cgPath
+        CATransaction.commit()
     }
 
     // MARK: hover (Pencil held just above the screen)
@@ -127,6 +174,7 @@ final class PencilViewController: UIViewController, UIPencilInteractionDelegate 
     @objc private func hovered(_ g: UIHoverGestureRecognizer) {
         let now = ProcessInfo.processInfo.systemUptime
         let b = pencilView.bounds
+        if pencilView.touching { return }   // the tip is down: touches carry everything until it lifts
         switch g.state {
         case .began, .changed:
             let loc = g.location(in: pencilView)
@@ -185,9 +233,9 @@ final class PencilViewController: UIViewController, UIPencilInteractionDelegate 
 
     // MARK: debug readout (three-finger tap shows/hides it)
 
-    private func note(_ s: PenSample) {
+    private func note(_ s: PenSample, count: Int = 1) {
         last = s
-        samplesThisSecond += 1
+        samplesThisSecond += count
     }
 
     @objc private func toggleDebug() {

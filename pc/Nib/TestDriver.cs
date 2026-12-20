@@ -9,7 +9,7 @@ namespace Nib;
 /// <summary>
 /// Only with --test-driver: a loopback command channel for checking Nib without screen access.
 /// Writes %LOCALAPPDATA%\Nib\test-driver.json with port, token and pid. One line per request: "TOKEN COMMAND [ARG]".
-/// Commands: status, live, screenshot PATH, quit.
+/// Commands: status, live, screenshot PATH, inject on|off, e2e DIR, quit.
 /// </summary>
 static class TestDriver
 {
@@ -17,7 +17,7 @@ static class TestDriver
 
     public static string InfoPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nib", "test-driver.json");
 
-    public static void Start(TrayApp app, LinkStats stats)
+    public static void Start(TrayApp app, LinkStats stats, PenBridge bridge)
     {
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -32,12 +32,12 @@ static class TestDriver
             while (true)
             {
                 var client = await listener.AcceptTcpClientAsync();
-                _ = Task.Run(() => Handle(client, token, app, stats));
+                _ = Task.Run(() => Handle(client, token, app, stats, bridge));
             }
         });
     }
 
-    static async Task Handle(TcpClient client, string token, TrayApp app, LinkStats stats)
+    static async Task Handle(TcpClient client, string token, TrayApp app, LinkStats stats, PenBridge bridge)
     {
         using (client)
         {
@@ -69,6 +69,8 @@ static class TestDriver
                         bmp.Save(arg, System.Drawing.Imaging.ImageFormat.Png);
                         return JsonSerializer.Serialize(new { ok = true, path = arg });
                     }),
+                    "inject" => SetInject(bridge, arg),
+                    "e2e" => E2ETest.Run(app, bridge, arg.Length > 0 ? arg : "test-output"),
                     "quit" => Ui(app, () => { app.ExitThread(); return "{\"ok\":true}"; }),
                     _ => "{\"error\":\"unknown command\"}",
                 };
@@ -76,6 +78,13 @@ static class TestDriver
             catch (Exception e) { reply = JsonSerializer.Serialize(new { error = e.Message }); }
             await writer.WriteLineAsync(reply);
         }
+    }
+
+    static string SetInject(PenBridge bridge, string arg)
+    {
+        if (arg is not ("on" or "off")) return "{\"error\":\"use: inject on|off\"}";
+        bridge.Enabled = arg == "on";
+        return JsonSerializer.Serialize(new { ok = true, penInput = bridge.Enabled });
     }
 
     static string Ui(TrayApp app, Func<string> f) => (string)app.Ui.Invoke(f);

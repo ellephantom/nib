@@ -1,4 +1,4 @@
-﻿using System.Drawing.Drawing2D;
+using System.Drawing.Drawing2D;
 using Nib.Input;
 using LinkState = Nib.Input.LinkState;
 
@@ -9,7 +9,9 @@ public sealed class TrayApp : ApplicationContext
 {
     readonly NibLink _link;
     readonly LinkStats _stats;
+    readonly PenBridge _bridge;
     readonly bool _testMode;
+    readonly ToolStripMenuItem _penItem = new("Pen input") { CheckOnClick = true };
     readonly NotifyIcon _icon = new();
     readonly ToolStripMenuItem _statusItem = new() { Enabled = false };
     readonly System.Windows.Forms.Timer _timer = new() { Interval = 250 };
@@ -20,10 +22,11 @@ public sealed class TrayApp : ApplicationContext
     /// <summary>A control on the UI thread, for running work there from other threads (test driver).</summary>
     public Control Ui { get; } = new();
 
-    public TrayApp(NibLink link, LinkStats stats, bool testMode)
+    public TrayApp(NibLink link, LinkStats stats, PenBridge bridge, bool testMode)
     {
         _link = link;
         _stats = stats;
+        _bridge = bridge;
         _testMode = testMode;
         Ui.CreateControl();
         _ = Ui.Handle;
@@ -32,6 +35,10 @@ public sealed class TrayApp : ApplicationContext
         var menu = new ContextMenuStrip();
         menu.Items.Add(_statusItem);
         menu.Items.Add(new ToolStripSeparator());
+        _penItem.Checked = bridge.Enabled;
+        _penItem.ToolTipText = "Off: the iPad still connects, but the Pencil doesn't move the pen in Windows";
+        _penItem.CheckedChanged += (_, _) => _bridge.Enabled = _penItem.Checked;
+        menu.Items.Add(_penItem);
         menu.Items.Add("Live view", null, (_, _) => ShowLive());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Quit Nib", null, (_, _) => ExitThread());
@@ -48,6 +55,7 @@ public sealed class TrayApp : ApplicationContext
         var state = _link.State;
         string text = _link.StatusText;
         _statusItem.Text = text;
+        if (_penItem.Checked != _bridge.Enabled) _penItem.Checked = _bridge.Enabled;
         _icon.Text = ("Nib: " + text).Length > 63 ? ("Nib: " + text)[..63] : "Nib: " + text;
         if (_shown != state) { _icon.Icon = _icons[state]; _shown = state; }
     }

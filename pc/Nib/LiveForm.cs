@@ -81,6 +81,8 @@ public sealed class LiveForm : Form
         Row("Samples / s", s.SamplesPerSecond.ToString());
         Row("Round trip", Ms(s.RttMs));
         Row("Pen latency", s.LatencySamples > 0 ? $"{Ms(s.LatencyAvgMs)} (95%: {s.LatencyP95Ms:0.0})" : "draw to measure");
+        Row("Pen input", !s.PenInput ? "off (tray menu)" : s.Screen is { } scr ? $"on, {scr.Width} x {scr.Height} screen" : "on, waiting for iPad");
+        if (s.InjectErrors > 0) Row("Pen errors", $"{s.InjectErrors}: {s.LastInjectError}");
         y += 8 * scale;
         if (s.LastPen is { } p)
         {
@@ -109,6 +111,16 @@ public sealed class LiveForm : Form
         var trail = _stats.Trail();
         var state = g.Save();
         g.SetClip(surf);
+        if (s.Area is { } ar && (ar.Width < 0.999f || ar.Height < 0.999f))
+        {
+            // the part of the iPad that maps to the screen; the rest is dimmed
+            var band = new RectangleF(surf.X + ar.X * surf.Width, surf.Y + ar.Y * surf.Height, ar.Width * surf.Width, ar.Height * surf.Height);
+            using var outside = new Region(surf);
+            outside.Exclude(band);
+            using (var dim = new SolidBrush(Color.FromArgb(22, 22, 32))) g.FillRegion(dim, outside);
+            using var edge = new Pen(Color.FromArgb(90, Cyan), 1f * scale) { DashStyle = DashStyle.Dash };
+            g.DrawRectangle(edge, band.X, band.Y, band.Width, band.Height);
+        }
         using var ink = new Pen(Pink) { StartCap = LineCap.Round, EndCap = LineCap.Round };
         for (int i = 1; i < trail.Length; i++)
         {
