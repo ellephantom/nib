@@ -15,5 +15,8 @@ All notable changes to Nib (iPad + Apple Pencil Pro as a wired pen tablet for Wi
 - Live view window (double-click the tray icon): link status, samples per second, USB round-trip time, pen latency, the live Pencil values, squeeze/double-tap counts, and a preview of what you draw on the iPad.
 - INSTALL.md: step-by-step install and 7-day refresh with Sideloadly and a free Apple ID.
 
+### Fixed
+- The degree sign next to the tilt and roll values showed as "Â°" in the live view and on the iPad readout.
+
 ### Build
 - The iPad app is built automatically on GitHub (public repo, so the builds are free) whenever its code changes, producing `Nib.ipa`.

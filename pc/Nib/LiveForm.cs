@@ -1,4 +1,4 @@
-﻿using System.Drawing.Drawing2D;
+using System.Drawing.Drawing2D;
 using Nib.Input;
 using LinkState = Nib.Input.LinkState;
 
@@ -87,9 +87,9 @@ public sealed class LiveForm : Form
             Row("Pencil", p.Phase switch { PenPhase.Down or PenPhase.Move => "touching", PenPhase.Hover => "hovering", _ => "away" });
             Row("Position", $"{p.X:0.000}, {p.Y:0.000}");
             Row("Pressure", $"{p.Pressure:0.000}");
-            Row("Altitude", $"{Deg(p.Altitude)}Â°");
-            Row("Azimuth", $"{Deg(p.Azimuth)}Â°");
-            Row("Barrel roll", $"{Deg(p.Roll)}Â°");
+            Row("Altitude", $"{Deg(p.Altitude)}\u00B0");
+            Row("Azimuth", $"{Deg(p.Azimuth)}\u00B0");
+            Row("Barrel roll", $"{Deg(p.Roll)}\u00B0");
             Row("Hover height", $"{p.Z:0.00}");
         }
         else Row("Pencil", "no data yet");

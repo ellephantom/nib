@@ -1,4 +1,4 @@
-﻿import UIKit
+import UIKit
 
 struct PenSample {
     var phase: PenPhase
@@ -220,7 +220,7 @@ final class PencilViewController: UIViewController, UIPencilInteractionDelegate 
         readout.text = """
             Nib \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")   link: \(linkStatus)   port \(Link.port)
             pencil: \(state)   x \(String(format: "%.3f", last.x))  y \(String(format: "%.3f", last.y))   pressure \(String(format: "%.2f", last.pressure))   hover height \(String(format: "%.2f", last.z))
-            altitude \(deg(last.altitude))Â°   azimuth \(deg(last.azimuth))Â°   barrel roll \(deg(last.roll))Â°
+            altitude \(deg(last.altitude))\u{00B0}   azimuth \(deg(last.azimuth))\u{00B0}   barrel roll \(deg(last.roll))\u{00B0}
             samples/s \(samplesPerSecond)   squeezes \(squeezes)   double-taps \(taps)   last button: \(lastButton)
             three-finger tap hides this
             """
