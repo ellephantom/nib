@@ -22,8 +22,17 @@ All notable changes to Nib (iPad + Apple Pencil Pro as a wired pen tablet for Wi
 - Double-tap the Pencil for a one-shot eyedropper: Nib holds Alt, your next tap picks the colour, and lifting the Pencil lets go of Alt. Double-tap again to cancel; it also cancels by itself after 6 seconds. Letting go of Alt never pops open the app's menu bar.
 - The live view shows the current tool (brush, eraser or eyedropper) and the last shortcut sent.
 - If the iPad never reports that the Pencil has left (for example, if the cable is pulled mid-stroke), Nib lifts the Windows pen by itself after half a second.
+- New app icon, "Hover rings": a pencil tip over ripples, on a dark glass tile. The tray icon uses a bolder version so it stays readable at small sizes, and switches to deeper colours on a light taskbar.
+- Settings window (double-click the tray icon, or Settings… in its menu), dark and glassy, with everything saved automatically:
+  - Screen: pick which monitor the iPad draws on, or drag out a region (for example just the canvas) for finer control. A map of your monitors shows where it draws.
+  - Pressure: a soft-to-firm slider with a live curve, and a pad to try the Pencil on. In the middle, pressure stays exactly as the Pencil reports it.
+  - Pencil buttons: choose what squeeze and double-tap do: switch brush and eraser, eyedropper, undo, redo, a key combination you record, or nothing. The brush and eraser keys can be changed.
+  - General: pen input on or off, and whether Windows draws its pen cursor dot and tap ripples.
+- Ctrl+Alt+M switches the iPad to the next monitor from anywhere, with a brief outline showing where it now draws. The tray menu has a "Draw on" list for the same.
+- Installer: `tool\install.ps1` puts Nib in `D:\Program Files\Nib` with a Start menu shortcut (INSTALL.md explains).
 
 ### Changed
+- Double-clicking the tray icon now opens Settings; the live view is in the tray menu and in Settings.
 - The iPad app (now version 0.2.0) sends all the Pencil samples of each screen refresh in one go, and stops sending hover messages while the tip is touching, so a stroke can't break when the tip lands.
 
 ### Fixed

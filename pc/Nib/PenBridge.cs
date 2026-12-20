@@ -5,17 +5,21 @@ using LinkState = Nib.Input.LinkState;
 namespace Nib;
 
 /// <summary>
-/// Turns Pencil samples from the iPad into a real Windows pen on the main monitor.
-/// Runs on the link's receive thread, so each sample is injected the moment it arrives.
+/// Turns Pencil samples from the iPad into a real Windows pen on the chosen monitor or region, with the pressure curve
+/// from settings. Runs on the link's receive thread, so each sample is injected the moment it arrives.
 /// </summary>
 public sealed class PenBridge : IDisposable
 {
     readonly NibLink _link;
-    readonly PenInjector _pen;
+    readonly SettingsStore _store;
     readonly object _lock = new();
     readonly System.Threading.Timer _watchdog;
+    PenInjector _pen;
+    bool _effects;
     ScreenMap? _map;
-    PixelRect _screen;
+    PixelRect _target;
+    string _targetName = "";
+    double _firmness;
     bool _enabled, _inRange, _inContact, _testFeed;
     double _lastSample;
     long _injected, _errors;
@@ -25,34 +29,32 @@ public sealed class PenBridge : IDisposable
     /// <summary>How long without samples before the pen counts as gone (if the iPad never says the Pencil left).</summary>
     const double RangeTimeout = 0.5;
 
-    public PenBridge(NibLink link, bool enabled)
+    public PenBridge(NibLink link, SettingsStore store)
     {
         _link = link;
-        _enabled = enabled;
-        _pen = new PenInjector();   // created on the UI thread; injection works from any thread
-        _screen = PrimaryScreen();
+        _store = store;
+        var s = store.Current;
+        _effects = s.PenEffects;
+        _pen = new PenInjector(_effects);   // created on the UI thread; injection works from any thread
+        Apply(s);
+        store.Changed += Apply;
         SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
         link.Hello += _ => Remap();
         link.Pen += p => { if (!_testFeed) Handle(p); };
-        link.StateChanged += (s, _) => { if (s != LinkState.Connected) LeaveRange(); };
+        link.StateChanged += (st, _) => { if (st != LinkState.Connected) LeaveRange(); };
         _watchdog = new System.Threading.Timer(_ => CheckRange(), null, 100, 100);
-        Remap();
     }
 
+    /// <summary>Pen input on or off (saved in settings).</summary>
     public bool Enabled
     {
         get => _enabled;
-        set
-        {
-            lock (_lock)
-            {
-                if (!value) LeaveRangeLocked();
-                _enabled = value;
-            }
-        }
+        set { if (value != _enabled) _store.Update(s => s.PenInput = value); }
     }
 
     public ScreenMap? Map => _map;
+    /// <summary>Where the pen goes, in words: "Main monitor", "Monitor 2", "Region on Monitor 2".</summary>
+    public string TargetName => _targetName;
     public bool InContact { get { lock (_lock) return _inContact; } }
     public long Injected => Interlocked.Read(ref _injected);
     public long Errors => Interlocked.Read(ref _errors);
@@ -60,29 +62,65 @@ public sealed class PenBridge : IDisposable
     /// <summary>Average time one injection call takes, in microseconds.</summary>
     public double InjectMicros { get { lock (_lock) return _injected > 0 ? _injectTicks / _injected * 1e6 : double.NaN; } }
 
-    static PixelRect PrimaryScreen()
+    void Apply(NibSettings s)
     {
-        var b = System.Windows.Forms.Screen.PrimaryScreen!.Bounds;   // physical pixels (the app is per-monitor DPI aware)
-        return new PixelRect(b.X, b.Y, b.Width, b.Height);
+        lock (_lock)
+        {
+            if (!s.PenInput) LeaveRangeLocked();
+            if (_testFeed) return;   // the end-to-end test keeps its own setup until it ends
+            _enabled = s.PenInput;
+            _firmness = s.Firmness;
+            if (s.PenEffects != _effects)
+            {
+                LeaveRangeLocked();
+                _pen.Dispose();
+                _effects = s.PenEffects;
+                _pen = new PenInjector(_effects);
+            }
+        }
+        (_target, _targetName) = Target(s);
+        Remap();
+    }
+
+    /// <summary>The monitor or region the iPad maps to. A region that's no longer on any screen is ignored.</summary>
+    public static (PixelRect rect, string name) Target(NibSettings s)
+    {
+        var screens = Screen.AllScreens;
+        var monitor = screens.FirstOrDefault(x => x.DeviceName == s.Monitor) ?? Screen.PrimaryScreen ?? screens[0];
+        if (s.Region is { Width: >= 100, Height: >= 100 } r)
+        {
+            var rect = new Rectangle(r.X, r.Y, r.Width, r.Height);
+            var on = screens.FirstOrDefault(x => x.Bounds.IntersectsWith(rect));
+            if (on != null) return (new PixelRect(r.X, r.Y, r.Width, r.Height), "Region on " + MonitorName(on));
+        }
+        var b = monitor.Bounds;   // physical pixels (the app is per-monitor DPI aware)
+        return (new PixelRect(b.X, b.Y, b.Width, b.Height), MonitorName(monitor));
+    }
+
+    public static string MonitorName(Screen s)
+    {
+        if (s.Primary) return "Main monitor";
+        var digits = new string(s.DeviceName.Where(char.IsDigit).ToArray());
+        return digits.Length > 0 ? "Monitor " + digits : s.DeviceName;
     }
 
     void OnDisplayChanged(object? sender, EventArgs e)
     {
-        _screen = PrimaryScreen();
+        (_target, _targetName) = Target(_store.Current);
         Remap();
     }
 
-    /// <summary>Works out the mapping again (new iPad surface or new screen size) and shows it on the iPad.</summary>
+    /// <summary>Works out the mapping again (new iPad surface or new target) and shows it on the iPad.</summary>
     public void Remap(HelloPacket? surface = null)
     {
         var h = surface ?? _link.LastHello;
         if (h is not { Width: > 0, Height: > 0 } hello) return;
-        var map = new ScreenMap(hello.Width, hello.Height, _screen);
+        var map = new ScreenMap(hello.Width, hello.Height, _target);
         _map = map;
         _link.SendArea(map.Area);
     }
 
-    public static PenState ToPenState(PenPacket p, ScreenMap map)
+    public static PenState ToPenState(PenPacket p, ScreenMap map, double firmness)
     {
         var (x, y) = map.ToScreen(p.X, p.Y);
         var (tx, ty) = PenInjector.TiltFromAltAz(p.Altitude, p.Azimuth);
@@ -90,7 +128,7 @@ public sealed class PenBridge : IDisposable
         int rot = (int)Math.Round(-p.Roll * 180 / Math.PI);
         bool contact = p.Phase is PenPhase.Down or PenPhase.Move;
         bool inRange = p.Phase is PenPhase.Hover or PenPhase.Down or PenPhase.Move or PenPhase.Up;
-        return new PenState(x, y, inRange, contact, contact ? p.Pressure : 0, tx, ty, rot);
+        return new PenState(x, y, inRange, contact, contact ? NibSettings.Curve(p.Pressure, firmness) : 0, tx, ty, rot);
     }
 
     public void Handle(PenPacket p)
@@ -100,7 +138,7 @@ public sealed class PenBridge : IDisposable
             if (!_enabled || _map is not { } map) return;
             // Hover messages can arrive late, mid-stroke (iOS ends hover when the tip touches). Only Up/Cancel end a stroke.
             if (_inContact && p.Phase is PenPhase.Hover or PenPhase.HoverExit) return;
-            var s = ToPenState(p, map);
+            var s = ToPenState(p, map, _firmness);
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             try
             {
@@ -141,7 +179,10 @@ public sealed class PenBridge : IDisposable
         if (ended) StrokeEnded?.Invoke();
     }
 
-    /// <summary>For the end-to-end test: feed made-up samples as if they came from the iPad, with real ones ignored.</summary>
+    /// <summary>
+    /// For the tests: feed made-up samples as if they came from the iPad, with real ones ignored, mapped to the
+    /// current settings' monitor or region.
+    /// </summary>
     public IDisposable BeginTestFeed(HelloPacket surface)
     {
         var before = (_enabled, _map);
@@ -155,7 +196,7 @@ public sealed class PenBridge : IDisposable
             _testFeed = false;
             _enabled = before._enabled;
             _map = before._map;
-            Remap();
+            Apply(_store.Current);
         });
     }
 
@@ -163,6 +204,7 @@ public sealed class PenBridge : IDisposable
 
     public void Dispose()
     {
+        _store.Changed -= Apply;
         SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
         _watchdog.Dispose();
         lock (_lock) _pen.Dispose();

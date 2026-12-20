@@ -41,3 +41,13 @@ Open Nib in landscape. The screen is black with a small grey readout in the top-
 Re-do "Install or update Nib" with the same Apple ID (no need to delete the old one), or turn on Auto refresh.
 
 Free Apple ID limits: at most 3 sideloaded apps at once, and 10 new app IDs per 7 days (re-installing Nib doesn't use a new one).
+
+## Installing Nib on the PC
+
+Nib for Windows lives in `D:\Program Files\Nib`, with a Start menu shortcut. To install it, or to update it after a change:
+
+1. Quit Nib if it's running (right-click the tray icon → **Quit Nib**).
+2. In PowerShell, run `D:\Projects\Nib\tool\install.ps1`.
+3. Start **Nib** from the Start menu. It sits in the tray (bottom right, by the clock); it doesn't start with Windows.
+
+Double-click the tray icon for **Settings**: which monitor (or part of one) the iPad draws on, the pressure curve, and what squeeze and double-tap do. **Ctrl+Alt+M** switches monitors from anywhere. Your settings are kept in `%APPDATA%\Nib\settings.json`.

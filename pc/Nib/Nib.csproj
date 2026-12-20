@@ -8,8 +8,15 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>Nib</AssemblyName>
     <RootNamespace>Nib</RootNamespace>
+    <!-- drawn by IconArt; to redraw it, run Nib.exe with the write-icon option (see Program.cs) -->
+    <ApplicationIcon>Assets\nib.ico</ApplicationIcon>
+    <Product>Nib</Product>
+    <Version>0.6.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Nib.Input\Nib.Input.csproj" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <EmbeddedResource Include="Assets\nib.ico" LogicalName="nib.ico" />
+    <EmbeddedResource Include="Settings\settings.html" LogicalName="settings.html" />
   </ItemGroup>
 </Project>

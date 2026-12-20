@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nib settings</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0B0B13; --card: rgba(255,255,255,0.045); --line: rgba(255,255,255,0.09);
+  --text: #ECECF4; --dim: #A9A9C0; --faint: #7C7C96;
+  --cyan: #5AC8FF; --mint: #4DE3B4; --amber: #FFBE50; --grey: #9A9AB0;
+  --grad: linear-gradient(135deg, #5AC8FF, #4DE3B4);
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { min-height: 100vh; overflow-x: hidden; user-select: none; }
+.glow { position: fixed; border-radius: 50%; filter: blur(90px); pointer-events: none; z-index: 0; }
+.glow.a { width: 420px; height: 420px; left: -140px; top: -160px; background: rgba(90,200,255,0.20); }
+.glow.b { width: 380px; height: 380px; right: -160px; bottom: -140px; background: rgba(77,227,180,0.14); }
+.glow.c { width: 260px; height: 260px; right: 10%; top: 38%; background: rgba(139,124,255,0.10); }
+main { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 26px 28px 40px; display: flex; flex-direction: column; gap: 18px; }
+header { display: flex; align-items: center; gap: 16px; }
+header img { width: 52px; height: 52px; }
+h1 { margin: 0; font: 600 26px/1.1 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -0.01em; }
+.status { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: var(--dim); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--grey); box-shadow: 0 0 0 3px rgba(154,154,176,0.15); }
+.dot.on { background: var(--cyan); box-shadow: 0 0 10px rgba(90,200,255,0.8); }
+.dot.wait { background: var(--amber); box-shadow: 0 0 10px rgba(255,190,80,0.6); }
+.spacer { flex: 1; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; backdrop-filter: blur(24px) saturate(140%); display: flex; flex-direction: column; gap: 14px; }
+h2 { margin: 0; font: 600 17px/1.2 "Segoe UI Variable Display", "Segoe UI", sans-serif; display: flex; align-items: center; gap: 10px; }
+h2 svg { width: 20px; height: 20px; stroke: url(#g); }
+.sub { margin: -8px 0 0; font-size: 13px; line-height: 1.45; color: var(--dim); }
+.note { font-size: 12.5px; line-height: 1.45; color: var(--faint); margin: 0; }
+kbd { font: 600 11.5px "Segoe UI", sans-serif; padding: 2px 7px; border-radius: 6px; background: rgba(255,255,255,0.08); border: 1px solid var(--line); color: var(--text); }
+button, select, input { font: inherit; color: inherit; }
+.btn { min-height: 36px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.06); cursor: pointer; font-size: 13.5px; font-weight: 600; }
+.btn:hover { background: rgba(255,255,255,0.1); }
+.btn:focus-visible, select:focus-visible, input:focus-visible, .mon:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.btn.primary { border: none; background: var(--grad); color: #06121A; }
+.row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+/* monitors */
+.monitors { position: relative; height: 190px; border-radius: 14px; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.05); }
+.mon { position: absolute; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.14); background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02)); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; text-align: center; }
+.mon:hover { border-color: rgba(255,255,255,0.3); }
+.mon .n { font-weight: 600; font-size: 14px; }
+.mon .r { font-size: 12px; color: var(--dim); }
+.mon.sel { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(90,200,255,0.18), 0 0 24px rgba(90,200,255,0.18); }
+.mon .chip { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: #06121A; background: var(--grad); padding: 2px 8px; border-radius: 99px; }
+.region { position: absolute; border: 2px dashed var(--cyan); background: rgba(90,200,255,0.14); border-radius: 4px; pointer-events: none; }
+/* pressure */
+.slider { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; font-size: 13px; color: var(--dim); }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, rgba(90,200,255,0.5), rgba(255,255,255,0.15) 50%, rgba(77,227,180,0.5)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(90,200,255,0.35), 0 2px 8px rgba(0,0,0,0.5); cursor: pointer; }
+.pgrid { display: grid; grid-template-columns: 220px 1fr; gap: 16px; }
+.graph { border-radius: 12px; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.05); }
+.pad { position: relative; border-radius: 12px; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.05); overflow: hidden; touch-action: none; }
+.pad canvas { display: block; width: 100%; height: 100%; }
+.pad .hint { position: absolute; left: 12px; top: 10px; font-size: 12px; color: var(--faint); pointer-events: none; }
+.pad .clear { position: absolute; right: 8px; top: 8px; min-height: 28px; padding: 0 10px; font-size: 12px; }
+.value { font-weight: 600; color: var(--text); min-width: 150px; }
+/* buttons */
+.action { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 14px; }
+.action label { font-weight: 600; font-size: 14px; }
+select { min-height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.06); font-size: 13.5px; width: 100%; }
+select option { background: #16161F; }
+.keys { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.keys.rec .btn { border-color: var(--amber); color: var(--amber); }
+.letters { display: flex; gap: 18px; align-items: center; font-size: 13px; color: var(--dim); }
+.letters input { width: 44px; min-height: 36px; text-align: center; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.06); font-weight: 700; text-transform: uppercase; }
+/* toggles */
+.toggle { display: flex; align-items: center; gap: 14px; justify-content: space-between; }
+.toggle .t { font-weight: 600; font-size: 14px; }
+.toggle .d { font-size: 12.5px; color: var(--dim); margin-top: 2px; }
+.switch { position: relative; width: 46px; height: 26px; flex: none; }
+.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.switch span { position: absolute; inset: 0; border-radius: 13px; background: rgba(255,255,255,0.14); transition: background .15s; pointer-events: none; }
+.switch span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch input:checked + span { background: var(--grad); }
+.switch input:checked + span::after { transform: translateX(20px); }
+.switch input:focus-visible + span { outline: 2px solid var(--cyan); outline-offset: 2px; }
+footer { text-align: center; font-size: 12px; color: var(--faint); }
+@media (prefers-reduced-motion: reduce) { .switch span, .switch span::after { transition: none; } }
+@media (max-width: 620px) { .pgrid { grid-template-columns: 1fr; } .action { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5AC8FF"/><stop offset="1" stop-color="#4DE3B4"/></linearGradient></defs></svg>
+<div class="glow a"></div><div class="glow b"></div><div class="glow c"></div>
+<main>
+  <header>
+    <img id="icon" alt="">
+    <div>
+      <h1>Nib</h1>
+      <div class="status"><span id="dot" class="dot"></span><span id="status">Starting</span></div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="liveBtn" type="button">Live view</button>
+  </header>
+
+  <section class="card" aria-labelledby="h-screen">
+    <h2 id="h-screen"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Screen</h2>
+    <p class="sub">Where the iPad draws. It uses a band of its surface with the same shape as this area, so nothing gets stretched.</p>
+    <div class="monitors" id="monitors" role="group" aria-label="Monitors"></div>
+    <div class="row">
+      <button class="btn" id="regionBtn" type="button">Pick a region…</button>
+      <button class="btn" id="wholeBtn" type="button" hidden>Use the whole monitor</button>
+      <span class="spacer"></span>
+      <span class="note" id="target"></span>
+    </div>
+    <p class="note" id="swapNote" hidden><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>M</kbd> switches monitors from anywhere.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-pressure">
+    <h2 id="h-pressure"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20c6 0 9-3 11-8s4-8 7-8"/></svg>Pressure</h2>
+    <p class="sub">How hard you press for full pressure. In the middle, pressure is passed on exactly as the Pencil reports it.</p>
+    <div class="slider">
+      <label for="firm">Soft</label>
+      <input type="range" id="firm" min="-1" max="1" step="0.05" aria-describedby="firmValue">
+      <span>Firm</span>
+    </div>
+    <div class="row"><span class="value" id="firmValue">As the Pencil reports</span><span class="spacer"></span><button class="btn" id="firmReset" type="button">Reset</button></div>
+    <div class="pgrid">
+      <svg class="graph" id="graph" viewBox="0 0 220 180" role="img" aria-label="Pressure curve: how hard you press, left to right, against the pressure apps get, bottom to top"></svg>
+      <div class="pad" id="pad" style="height: 180px"><canvas id="padCanvas"></canvas><span class="hint">Try it here with the Pencil</span><button class="btn clear" id="padClear" type="button">Clear</button></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-buttons">
+    <h2 id="h-buttons"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3l4 4L8 20l-5 1 1-5z"/></svg>Pencil buttons</h2>
+    <p class="sub">What squeezing and double-tapping the Apple Pencil Pro do. The iPad gives a little tick either way.</p>
+    <div class="action">
+      <label for="sq">Squeeze</label>
+      <div class="keys" id="sqKeysRow"><select id="sq"></select></div>
+    </div>
+    <div class="keys" id="sqRec" hidden><button class="btn" type="button" id="sqRecBtn">Record keys</button><span id="sqCombo" class="note"></span></div>
+    <div class="action">
+      <label for="dt">Double-tap</label>
+      <div class="keys"><select id="dt"></select></div>
+    </div>
+    <div class="keys" id="dtRec" hidden><button class="btn" type="button" id="dtRecBtn">Record keys</button><span id="dtCombo" class="note"></span></div>
+    <div class="letters" id="letters">
+      <label>Brush key <input id="brushKey" maxlength="1" aria-label="Brush key"></label>
+      <label>Eraser key <input id="eraserKey" maxlength="1" aria-label="Eraser key"></label>
+    </div>
+    <p class="note">The eyedropper holds <kbd>Alt</kbd> for your next tap, then lets go. Double-tap again to cancel.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-general">
+    <h2 id="h-general"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>General</h2>
+    <div class="toggle">
+      <div><div class="t" id="penL">Pen input</div><div class="d">Off: the iPad stays connected, but the Pencil doesn't move the pen in Windows.</div></div>
+      <label class="switch"><input type="checkbox" role="switch" id="pen" aria-labelledby="penL"><span></span></label>
+    </div>
+    <div class="toggle">
+      <div><div class="t" id="fxL">Windows pen effects</div><div class="d">The small cursor dot and the ripples Windows draws when the pen taps.</div></div>
+      <label class="switch"><input type="checkbox" role="switch" id="fx" aria-labelledby="fxL"><span></span></label>
+    </div>
+  </section>
+
+  <footer id="footer">Changes save by themselves.</footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const post = (m) => window.chrome?.webview?.postMessage(m);
+let S = null, monitors = [], live = {}, recording = null;
+
+const ACTIONS = [
+  ['BrushEraser', 'Switch brush and eraser'],
+  ['Eyedropper', 'Eyedropper for one tap'],
+  ['Undo', 'Undo (Ctrl+Z)'],
+  ['Redo', 'Redo (Ctrl+Shift+Z)'],
+  ['Custom', 'Keys you choose…'],
+  ['None', 'Nothing'],
+];
+for (const id of ['sq', 'dt'])
+  for (const [v, t] of ACTIONS) { const o = document.createElement('option'); o.value = v; o.textContent = t; $(id).appendChild(o); }
+
+function set(patch) { Object.assign(S, patch); render(); post({ type: 'set', patch }); }
+const curve = (p, f) => Math.pow(Math.min(Math.max(p, 0), 1), Math.pow(2, Math.max(-1, Math.min(1, f)) * 1.3));
+
+function comboText(k) {
+  if (!k || !k.Key) return 'No keys yet';
+  const names = { 32: 'Space', 13: 'Enter', 9: 'Tab', 27: 'Esc', 8: 'Backspace', 46: 'Delete', 219: '[', 221: ']', 188: ',', 190: '.', 191: '/', 186: ';', 222: "'", 189: '-', 187: '=', 37: 'Left', 38: 'Up', 39: 'Right', 40: 'Down' };
+  let key = names[k.Key] || (k.Key >= 112 && k.Key <= 135 ? 'F' + (k.Key - 111) : String.fromCharCode(k.Key));
+  return [k.Ctrl && 'Ctrl', k.Shift && 'Shift', k.Alt && 'Alt', k.Win && 'Win', key].filter(Boolean).join(' + ');
+}
+
+function renderMonitors() {
+  const box = $('monitors'); box.innerHTML = '';
+  if (!monitors.length) return;
+  const minX = Math.min(...monitors.map(m => m.x)), minY = Math.min(...monitors.map(m => m.y));
+  const maxX = Math.max(...monitors.map(m => m.x + m.w)), maxY = Math.max(...monitors.map(m => m.y + m.h));
+  const W = box.clientWidth - 32, H = box.clientHeight - 32;
+  const k = Math.min(W / (maxX - minX), H / (maxY - minY));
+  const ox = 16 + (W - (maxX - minX) * k) / 2, oy = 16 + (H - (maxY - minY) * k) / 2;
+  const current = monitors.find(m => S.Monitor ? m.id === S.Monitor : m.primary) || monitors.find(m => m.primary);
+  for (const m of monitors) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mon' + (m === current && !S.Region ? ' sel' : '');
+    b.style.left = (ox + (m.x - minX) * k + 4) + 'px'; b.style.top = (oy + (m.y - minY) * k + 4) + 'px';
+    b.style.width = (m.w * k - 8) + 'px'; b.style.height = (m.h * k - 8) + 'px';
+    b.setAttribute('aria-pressed', m === current && !S.Region ? 'true' : 'false');
+    b.innerHTML = `<span class="n"></span><span class="r"></span>${m === current && !S.Region ? '<span class="chip">DRAWING HERE</span>' : ''}`;
+    b.querySelector('.n').textContent = m.name;
+    b.querySelector('.r').textContent = `${m.w} × ${m.h}`;
+    b.dataset.monitor = m.id;
+    b.onclick = () => post({ type: 'useMonitor', id: m.id });
+    box.appendChild(b);
+  }
+  if (S.Region) {
+    const r = document.createElement('div'); r.className = 'region';
+    r.style.left = (ox + (S.Region.X - minX) * k) + 'px'; r.style.top = (oy + (S.Region.Y - minY) * k) + 'px';
+    r.style.width = (S.Region.Width * k) + 'px'; r.style.height = (S.Region.Height * k) + 'px';
+    box.appendChild(r);
+  }
+}
+
+function renderGraph() {
+  const f = S.Firmness, g = $('graph');
+  const x = (p) => 14 + p * 192, y = (p) => 166 - p * 152;
+  let d = '';
+  for (let i = 0; i <= 48; i++) { const p = i / 48; d += (i ? 'L' : 'M') + x(p).toFixed(1) + ' ' + y(curve(p, f)).toFixed(1); }
+  let grid = '';
+  for (let i = 1; i < 4; i++) grid += `<path d="M${x(i / 4)} ${y(0)}V${y(1)}M${x(0)} ${y(i / 4)}H${x(1)}" stroke="rgba(255,255,255,0.06)"/>`;
+  const dot = live.contact ? `<circle cx="${x(live.pressure)}" cy="${y(live.curved)}" r="6" fill="#fff"/><circle cx="${x(live.pressure)}" cy="${y(live.curved)}" r="11" fill="none" stroke="#5AC8FF" stroke-opacity="0.6" stroke-width="2"/>` : '';
+  g.innerHTML = `${grid}<path d="M${x(0)} ${y(0)}L${x(1)} ${y(1)}" stroke="rgba(255,255,255,0.18)" stroke-dasharray="4 5"/>
+    <path d="${d}" fill="none" stroke="url(#g)" stroke-width="3" stroke-linecap="round"/>${dot}
+    <text x="${x(1)}" y="${y(0) + 12}" fill="#7C7C96" font-size="10" text-anchor="end">press</text>
+    <text x="${x(0) + 2}" y="${y(1) - 4}" fill="#7C7C96" font-size="10">pressure</text>`;
+}
+
+function render() {
+  if (!S) return;
+  renderMonitors();
+  $('wholeBtn').hidden = !S.Region;
+  $('regionBtn').textContent = S.Region ? 'Pick another region…' : 'Pick a region…';
+  $('firm').value = S.Firmness;
+  const f = S.Firmness;
+  $('firmValue').textContent = Math.abs(f) < 0.025 ? 'As the Pencil reports' : (f < 0 ? 'Softer' : 'Firmer') + ' · ' + Math.round(Math.abs(f) * 100) + '%';
+  renderGraph();
+  for (const [id, key, keysKey] of [['sq', 'Squeeze', 'SqueezeKeys'], ['dt', 'DoubleTap', 'DoubleTapKeys']]) {
+    $(id).value = S[key];
+    $(id + 'Rec').hidden = S[key] !== 'Custom';
+    $(id + 'Rec').classList.toggle('rec', recording === id);
+    $(id + 'RecBtn').textContent = recording === id ? 'Press the keys… (Esc cancels)' : 'Record keys';
+    $(id + 'Combo').textContent = comboText(S[keysKey]);
+  }
+  $('letters').hidden = S.Squeeze !== 'BrushEraser' && S.DoubleTap !== 'BrushEraser';
+  if (document.activeElement !== $('brushKey')) $('brushKey').value = S.BrushKey;
+  if (document.activeElement !== $('eraserKey')) $('eraserKey').value = S.EraserKey;
+  $('pen').checked = S.PenInput;
+  $('fx').checked = S.PenEffects;
+}
+
+function renderLive() {
+  $('status').textContent = live.status || '';
+  $('dot').className = 'dot' + (live.state === 'Connected' ? ' on' : live.state === 'NoApp' ? ' wait' : '');
+  $('target').textContent = live.target ? 'Now drawing on: ' + live.target : '';
+  if (S) renderGraph();
+}
+
+$('firm').oninput = (e) => set({ Firmness: Math.round(parseFloat(e.target.value) * 100) / 100 });
+$('firmReset').onclick = () => set({ Firmness: 0 });
+$('sq').onchange = (e) => set({ Squeeze: e.target.value });
+$('dt').onchange = (e) => set({ DoubleTap: e.target.value });
+$('pen').onchange = (e) => set({ PenInput: e.target.checked });
+$('fx').onchange = (e) => set({ PenEffects: e.target.checked });
+$('regionBtn').onclick = () => post({ type: 'pickRegion' });
+$('wholeBtn').onclick = () => post({ type: 'clearRegion' });
+$('liveBtn').onclick = () => post({ type: 'liveView' });
+for (const [id, key] of [['brushKey', 'BrushKey'], ['eraserKey', 'EraserKey']])
+  $(id).oninput = (e) => { const v = e.target.value.trim().toUpperCase(); if (v) set({ [key]: v }); };
+$('sqRecBtn').onclick = () => { recording = recording === 'sq' ? null : 'sq'; render(); };
+$('dtRecBtn').onclick = () => { recording = recording === 'dt' ? null : 'dt'; render(); };
+document.addEventListener('keydown', (e) => {
+  if (!recording) return;
+  e.preventDefault();
+  if (e.key === 'Escape') { recording = null; render(); return; }
+  if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
+  const combo = { Ctrl: e.ctrlKey, Shift: e.shiftKey, Alt: e.altKey, Win: e.metaKey, Key: e.keyCode };
+  const key = recording === 'sq' ? 'SqueezeKeys' : 'DoubleTapKeys';
+  recording = null;
+  set({ [key]: combo });
+});
+
+// try-it pad: the Pencil arrives here as a real Windows pen, with the curve already applied by Nib
+const pad = $('padCanvas'), ctx = pad.getContext('2d');
+function sizePad() { const r = pad.getBoundingClientRect(), d = devicePixelRatio; pad.width = r.width * d; pad.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+let lastPt = null;
+pad.addEventListener('pointerdown', (e) => { pad.setPointerCapture(e.pointerId); lastPt = e; });
+pad.addEventListener('pointermove', (e) => {
+  if (!lastPt || !e.buttons) return;
+  for (const p of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) {
+    const pr = p.pointerType === 'pen' ? p.pressure : 0.5;
+    ctx.strokeStyle = `rgba(90,200,255,${0.35 + pr * 0.65})`; ctx.lineWidth = 1 + pr * 14; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(lastPt.offsetX, lastPt.offsetY); ctx.lineTo(p.offsetX, p.offsetY); ctx.stroke();
+    lastPt = p;
+  }
+});
+pad.addEventListener('pointerup', () => { lastPt = null; });
+$('padClear').onclick = () => ctx.clearRect(0, 0, pad.width, pad.height);
+
+window.chrome?.webview?.addEventListener('message', (e) => {
+  const m = e.data;
+  if (m.type === 'init') {
+    S = m.settings; monitors = m.monitors;
+    $('icon').src = m.icon;
+    $('swapNote').hidden = !m.swapKey;
+    $('footer').textContent = 'Changes save by themselves · Nib ' + m.version;
+    render(); sizePad();
+  } else if (m.type === 'settings') { S = m.settings; monitors = m.monitors || monitors; render(); }
+  else if (m.type === 'live') { live = m; renderLive(); }
+});
+window.addEventListener('resize', () => { render(); sizePad(); });
+post({ type: 'ready' });
+</script>
+</body>
+</html>

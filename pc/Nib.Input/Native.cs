@@ -6,6 +6,7 @@ public static class Native
 {
     public const uint PT_PEN = 3;
     public const uint POINTER_FEEDBACK_DEFAULT = 1;
+    public const uint POINTER_FEEDBACK_NONE = 3;
 
     public const uint POINTER_FLAG_NEW = 0x1;
     public const uint POINTER_FLAG_INRANGE = 0x2;

@@ -15,9 +15,10 @@ public sealed class PenInjector : IDisposable
     bool _inRange, _inContact;
     PenState _last;
 
-    public PenInjector()
+    /// <param name="windowsEffects">Whether Windows draws its pen feedback (cursor dot, tap ripples).</param>
+    public PenInjector(bool windowsEffects = true)
     {
-        _device = CreateSyntheticPointerDevice(PT_PEN, 1, POINTER_FEEDBACK_DEFAULT);
+        _device = CreateSyntheticPointerDevice(PT_PEN, 1, windowsEffects ? POINTER_FEEDBACK_DEFAULT : POINTER_FEEDBACK_NONE);
         if (_device == IntPtr.Zero) throw new Win32Exception();
     }
 

@@ -86,9 +86,14 @@ static class E2ETest
     public static string Run(TrayApp app, PenBridge bridge, string outDir)
     {
         Directory.CreateDirectory(outDir);
+        // the test window goes in the middle of the monitor or region the settings map to
+        var settings = app.Store.Current;
+        var (target, targetName) = PenBridge.Target(settings);
+        if (target.Width < 860 || target.Height < 500)
+            return JsonSerializer.Serialize(new { ok = false, error = $"the target ({target.Width} x {target.Height}) is too small for the 820 x 460 test window" });
         var form = (Capture)app.Ui.Invoke(() =>
         {
-            var screen = System.Windows.Forms.Screen.PrimaryScreen!.Bounds;
+            var screen = new Rectangle(target.X, target.Y, target.Width, target.Height);
             var f = new Capture { Size = new Size(820, 460) };
             f.Location = new Point(screen.X + (screen.Width - f.Width) / 2, screen.Y + (screen.Height - f.Height) / 2);
             f.Show();
@@ -149,7 +154,7 @@ static class E2ETest
                     double roll = rollDeg > 180 ? rollDeg - 360 : rollDeg;   // iOS gives -180..180
                     bridge.Handle(Pkt(i == 0 ? PenPhase.Down : PenPhase.Move, pts[i], pressure, tl.alt, tl.az, roll));
                     injectTimes.Add(NibLink.PcNow);
-                    expected.Add(new Expected(pts[i].X, pts[i].Y, (uint)Math.Clamp(MathF.Round(pressure * 1024), 1, 1024), tl.tx, tl.ty, (uint)((360 - rollDeg) % 360)));
+                    expected.Add(new Expected(pts[i].X, pts[i].Y, (uint)Math.Clamp(MathF.Round(NibSettings.Curve(pressure, settings.Firmness) * 1024f), 1, 1024), tl.tx, tl.ty, (uint)((360 - rollDeg) % 360)));
                     if (i % 4 == 3) Thread.Sleep(16);   // the iPad sends bursts of 4 samples once per 60 Hz frame
                 }
                 bridge.Handle(Pkt(PenPhase.Up, pts[^1], 0, 90, 0, 0));
@@ -161,7 +166,7 @@ static class E2ETest
             lock (form.Samples) got = form.Samples.DistinctBy(g => g.Frame).ToArray();
             var contact = got.Where(g => (g.Flags & POINTER_FLAG_INCONTACT) != 0).ToArray();
             var report = new StringBuilder();
-            report.AppendLine($"screen {map.Screen.Width}x{map.Screen.Height} at {map.Screen.X},{map.Screen.Y}; iPad band x {map.Area.X:0.000} y {map.Area.Y:0.000} w {map.Area.Width:0.000} h {map.Area.Height:0.000}");
+            report.AppendLine($"target {targetName}, firmness {settings.Firmness:0.00}; mapped {map.Screen.Width}x{map.Screen.Height} at {map.Screen.X},{map.Screen.Y} (expected {target.Width}x{target.Height} at {target.X},{target.Y}); iPad band x {map.Area.X:0.000} y {map.Area.Y:0.000} w {map.Area.Width:0.000} h {map.Area.Height:0.000}");
             report.AppendLine($"received {got.Length} pen messages, {contact.Length} in contact (sent {N}); max history {got.Select(g => g.History).DefaultIfEmpty(0u).Max()}");
             int bad = 0, maxPos = 0;
             var delays = new List<double>();
@@ -181,7 +186,8 @@ static class E2ETest
             }
             bool hoverSeen = got.Any(g => (g.Flags & POINTER_FLAG_INCONTACT) == 0 && (g.Flags & POINTER_FLAG_INRANGE) != 0);
             bool upSeen = got.Any(g => (g.Flags & POINTER_FLAG_UP) != 0);
-            bool pass = contact.Length == N && bad == 0 && hoverSeen && upSeen;
+            bool mapOk = map.Screen == target;   // the mapping uses exactly the chosen monitor or region
+            bool pass = contact.Length == N && bad == 0 && hoverSeen && upSeen && mapOk;
             double avgDelay = delays.Count > 0 ? delays.Average() : double.NaN;
             double maxDelay = delays.Count > 0 ? delays.Max() : double.NaN;
             report.AppendLine($"mismatches {bad}, worst position error {maxPos} px, hover {(hoverSeen ? "yes" : "no")}, lift {(upSeen ? "yes" : "no")}");
@@ -200,7 +206,7 @@ static class E2ETest
             });
             return JsonSerializer.Serialize(new
             {
-                ok = pass, received = contact.Length, sent = N, mismatches = bad, worstPositionPx = maxPos, hoverSeen, upSeen,
+                ok = pass, target = targetName, mapOk, received = contact.Length, sent = N, mismatches = bad, worstPositionPx = maxPos, hoverSeen, upSeen,
                 deliveryAvgMs = Math.Round(avgDelay, 3), deliveryMaxMs = Math.Round(maxDelay, 3), report = Path.Combine(outDir, "e2e.txt"), png,
             });
         }

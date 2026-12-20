@@ -9,7 +9,7 @@ public record StatsSnapshot(
     int SamplesPerSecond, double LatencyAvgMs, double LatencyP95Ms, int LatencySamples,
     PenPacket? LastPen, int Squeezes, int DoubleTaps, string LastButton, long TotalPen,
     bool PenInput, PixelRect? Screen, UnitRect? Area, long Injected, long InjectErrors, string LastInjectError, double InjectMicros,
-    string Tool, bool Eyedropper, string LastShortcut, string ShortcutError);
+    string Tool, bool Eyedropper, string LastShortcut, string ShortcutError, string Target);
 
 /// <summary>Collects what arrives from the iPad for the live view and the test driver. Thread-safe.</summary>
 public sealed class LinkStats
@@ -85,7 +85,7 @@ public sealed class LinkStats
             return new(_link.State.ToString(), _link.StatusText, _link.Connections, _link.LastHello, _link.RttMs,
                 _arrivals.Count, avg, p95, ages.Length, _last, _squeezes, _taps, _lastButton, _total,
                 _bridge.Enabled, _bridge.Map?.Screen, _bridge.Map?.Area, _bridge.Injected, _bridge.Errors, _bridge.LastError, _bridge.InjectMicros,
-                _shortcuts.Mode.ToString(), _shortcuts.EyedropperArmed, _shortcuts.LastAction, _shortcuts.LastError);
+                _shortcuts.Mode.ToString(), _shortcuts.EyedropperArmed, _shortcuts.LastAction, _shortcuts.LastError, _bridge.TargetName);
         }
     }
 

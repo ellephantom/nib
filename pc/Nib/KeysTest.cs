@@ -60,7 +60,7 @@ static class KeysTest
             base.WndProc(ref m);
         }
 
-        static string KeyName(int vk) => vk switch { VK_MENU => "Alt", 0xE8 => "mask", >= 0x41 and <= 0x5A => ((char)vk).ToString(), _ => $"0x{vk:X2}" };
+        static string KeyName(int vk) => vk switch { VK_MENU => "Alt", 0x11 => "Ctrl", 0x10 => "Shift", 0xE8 => "mask", >= 0x41 and <= 0x5A => ((char)vk).ToString(), _ => $"0x{vk:X2}" };
 
         public string[] Take() { lock (Log) { var r = Log.ToArray(); Log.Clear(); return r; } }
 
@@ -157,7 +157,18 @@ static class KeysTest
                 Button(ButtonPacket.Squeeze);
                 Check("squeeze while eyedropper is on: Alt up first, then E", ["down Alt", "down mask", "up mask", "up Alt", "down E", "up E"]);
                 Button(ButtonPacket.Squeeze);   // back to brush
+                Thread.Sleep(250);
                 form.Take();
+
+                // the choices from settings: undo on squeeze, a recorded combination (Ctrl+Shift+S) on double-tap
+                var saved = app.Store.Current;
+                app.Store.Update(s => { s.Squeeze = ButtonAction.Undo; s.DoubleTap = ButtonAction.Custom; s.DoubleTapKeys = new KeyCombo(true, true, false, false, 0x53); });
+                Thread.Sleep(50);
+                Button(ButtonPacket.Squeeze);
+                Check("squeeze set to undo", ["down Ctrl", "down Z", "up Z", "up Ctrl"]);
+                Button(ButtonPacket.DoubleTap);
+                Check("double-tap set to Ctrl+Shift+S", ["down Ctrl", "down Shift", "down S", "up S", "up Shift", "up Ctrl"]);
+                app.Store.Update(s => { s.Squeeze = saved.Squeeze; s.DoubleTap = saved.DoubleTap; s.DoubleTapKeys = saved.DoubleTapKeys; });
             }
 
             bool pass = checks.All(c => c.ok);

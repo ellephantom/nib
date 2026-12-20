@@ -6,27 +6,31 @@ namespace Nib;
 public enum ToolMode { Brush, Eraser }
 
 /// <summary>
-/// Apple Pencil Pro squeeze and double-tap, as keyboard shortcuts in Photoshop and Moko:
-/// squeeze switches between brush (B) and eraser (E); double-tap is a one-shot eyedropper:
-/// Alt is held until the next stroke ends (that tap picks the colour), a second double-tap, or a timeout.
+/// Apple Pencil Pro squeeze and double-tap, as keyboard shortcuts, each doing the action chosen in settings:
+/// brush/eraser switch (the brush and eraser keys), a one-shot eyedropper (Alt held until the next stroke ends,
+/// a second gesture, or a timeout), undo, redo, or a recorded key combination.
 /// The iPad gives the haptic tick itself, so it's felt even before the PC reacts.
 /// </summary>
 public sealed class Shortcuts : IDisposable
 {
     readonly PenBridge _bridge;
+    readonly SettingsStore _store;
     readonly object _lock = new();
     readonly System.Threading.Timer _timeout;
+    NibSettings _settings;
     ToolMode _mode = ToolMode.Brush;
     bool _eyedropper, _testFeed;
     int _armId;
     string _lastAction = "none", _lastError = "";
-    int _squeezes, _doubleTaps;
 
     public TimeSpan EyedropperTimeout { get; set; } = TimeSpan.FromSeconds(6);
 
-    public Shortcuts(NibLink link, PenBridge bridge)
+    public Shortcuts(NibLink link, PenBridge bridge, SettingsStore store)
     {
         _bridge = bridge;
+        _store = store;
+        _settings = store.Current;
+        store.Changed += s => { lock (_lock) _settings = s; };
         _timeout = new System.Threading.Timer(_ => OnTimeout());
         link.Button += b => { if (!_testFeed) Handle(b); };
         link.StateChanged += (s, _) => { if (s != LinkState.Connected) Cancel("iPad disconnected"); };
@@ -38,38 +42,70 @@ public sealed class Shortcuts : IDisposable
     public string LastAction { get { lock (_lock) return _lastAction; } }
     public string LastError { get { lock (_lock) return _lastError; } }
 
+    public static string Describe(ButtonAction a, KeyCombo? keys, NibSettings s) => a switch
+    {
+        ButtonAction.None => "nothing",
+        ButtonAction.BrushEraser => $"brush/eraser ({s.BrushKey}/{s.EraserKey})",
+        ButtonAction.Eyedropper => "eyedropper (Alt)",
+        ButtonAction.Undo => "undo (Ctrl+Z)",
+        ButtonAction.Redo => "redo (Ctrl+Shift+Z)",
+        ButtonAction.Custom => keys?.ToString() ?? "keys not set",
+        _ => a.ToString(),
+    };
+
     public void Handle(ButtonPacket b)
     {
         if (b.Phase != ButtonPacket.Ended) return;   // act when the squeeze is let go / the double-tap is done, like the haptic
         if (!_bridge.Enabled) return;
         lock (_lock)
         {
+            string gesture = b.Kind == ButtonPacket.Squeeze ? "squeeze" : "double-tap";
+            var action = b.Kind == ButtonPacket.Squeeze ? _settings.Squeeze : _settings.DoubleTap;
+            var keys = b.Kind == ButtonPacket.Squeeze ? _settings.SqueezeKeys : _settings.DoubleTapKeys;
             try
             {
-                if (b.Kind == ButtonPacket.Squeeze)
+                // Alt must be up before any other shortcut, or E would become Alt+E (a menu)
+                if (_eyedropper && action != ButtonAction.Eyedropper) ReleaseLocked();
+                switch (action)
                 {
-                    _squeezes++;
-                    if (_eyedropper) ReleaseLocked();   // Alt must be up first, or E would become Alt+E (a menu)
-                    _mode = _mode == ToolMode.Brush ? ToolMode.Eraser : ToolMode.Brush;
-                    KeySender.Tap(_mode == ToolMode.Eraser ? KeySender.VK_E : KeySender.VK_B);
-                    _lastAction = _mode == ToolMode.Eraser ? "squeeze: eraser (E)" : "squeeze: brush (B)";
-                }
-                else if (b.Kind == ButtonPacket.DoubleTap)
-                {
-                    _doubleTaps++;
-                    if (_eyedropper)
-                    {
-                        ReleaseLocked();
-                        _lastAction = "double-tap: eyedropper cancelled";
-                    }
-                    else
-                    {
-                        KeySender.Down(KeySender.VK_LMENU);
-                        _eyedropper = true;
-                        ++_armId;
-                        _timeout.Change(EyedropperTimeout, Timeout.InfiniteTimeSpan);
-                        _lastAction = "double-tap: eyedropper (holding Alt)";
-                    }
+                    case ButtonAction.BrushEraser:
+                        _mode = _mode == ToolMode.Brush ? ToolMode.Eraser : ToolMode.Brush;
+                        string letter = _mode == ToolMode.Eraser ? _settings.EraserKey : _settings.BrushKey;
+                        ushort vk = KeySender.VkFor(letter);
+                        if (vk == 0) throw new InvalidOperationException($"no key for \"{letter}\" on this keyboard");
+                        KeySender.Tap(vk);
+                        _lastAction = $"{gesture}: {(_mode == ToolMode.Eraser ? "eraser" : "brush")} ({letter.ToUpperInvariant()})";
+                        break;
+                    case ButtonAction.Eyedropper:
+                        if (_eyedropper)
+                        {
+                            ReleaseLocked();
+                            _lastAction = $"{gesture}: eyedropper cancelled";
+                        }
+                        else
+                        {
+                            KeySender.Down(KeySender.VK_LMENU);
+                            _eyedropper = true;
+                            ++_armId;
+                            _timeout.Change(EyedropperTimeout, Timeout.InfiniteTimeSpan);
+                            _lastAction = $"{gesture}: eyedropper (holding Alt)";
+                        }
+                        break;
+                    case ButtonAction.Undo:
+                        KeySender.Combo(true, false, false, false, KeySender.VK_Z);
+                        _lastAction = $"{gesture}: undo";
+                        break;
+                    case ButtonAction.Redo:
+                        KeySender.Combo(true, true, false, false, KeySender.VK_Z);
+                        _lastAction = $"{gesture}: redo";
+                        break;
+                    case ButtonAction.Custom when keys is { Key: > 0 } k:
+                        KeySender.Combo(k.Ctrl, k.Shift, k.Alt, k.Win, k.Key);
+                        _lastAction = $"{gesture}: {k}";
+                        break;
+                    default:
+                        _lastAction = $"{gesture}: nothing";
+                        break;
                 }
             }
             catch (Exception e) { _lastError = e.Message; }
@@ -127,8 +163,6 @@ public sealed class Shortcuts : IDisposable
     }
 
     sealed class Restore(Action a) : IDisposable { public void Dispose() => a(); }
-
-    public (int squeezes, int doubleTaps) Counts { get { lock (_lock) return (_squeezes, _doubleTaps); } }
 
     public void Dispose()
     {

@@ -23,6 +23,7 @@ public sealed class LiveForm : Form
     {
         _stats = stats;
         Text = "Nib: live view";
+        Icon = SettingsForm.LoadIcon();
         BackColor = Bg;
         DoubleBuffered = true;
         FormBorderStyle = FormBorderStyle.Sizable;
@@ -81,7 +82,7 @@ public sealed class LiveForm : Form
         Row("Samples / s", s.SamplesPerSecond.ToString());
         Row("Round trip", Ms(s.RttMs));
         Row("Pen latency", s.LatencySamples > 0 ? $"{Ms(s.LatencyAvgMs)} (95%: {s.LatencyP95Ms:0.0})" : "draw to measure");
-        Row("Pen input", !s.PenInput ? "off (tray menu)" : s.Screen is { } scr ? $"on, {scr.Width} x {scr.Height} screen" : "on, waiting for iPad");
+        Row("Pen input", !s.PenInput ? "off (tray menu)" : s.Screen is { } scr ? $"on: {s.Target}, {scr.Width} x {scr.Height}" : "on, waiting for iPad");
         if (s.InjectErrors > 0) Row("Pen errors", $"{s.InjectErrors}: {s.LastInjectError}");
         y += 8 * scale;
         if (s.LastPen is { } p)
