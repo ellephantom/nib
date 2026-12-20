@@ -9,7 +9,7 @@ namespace Nib;
 /// <summary>
 /// Only with --test-driver: a loopback command channel for checking Nib without screen access.
 /// Writes %LOCALAPPDATA%\Nib\test-driver.json with port, token and pid. One line per request: "TOKEN COMMAND [ARG]".
-/// Commands: status, live, screenshot PATH, inject on|off, e2e DIR, quit.
+/// Commands: status, live, screenshot PATH, inject on|off, e2e DIR, keys DIR, quit.
 /// </summary>
 static class TestDriver
 {
@@ -17,7 +17,7 @@ static class TestDriver
 
     public static string InfoPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nib", "test-driver.json");
 
-    public static void Start(TrayApp app, LinkStats stats, PenBridge bridge)
+    public static void Start(TrayApp app, LinkStats stats, PenBridge bridge, Shortcuts shortcuts)
     {
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -32,12 +32,12 @@ static class TestDriver
             while (true)
             {
                 var client = await listener.AcceptTcpClientAsync();
-                _ = Task.Run(() => Handle(client, token, app, stats, bridge));
+                _ = Task.Run(() => Handle(client, token, app, stats, bridge, shortcuts));
             }
         });
     }
 
-    static async Task Handle(TcpClient client, string token, TrayApp app, LinkStats stats, PenBridge bridge)
+    static async Task Handle(TcpClient client, string token, TrayApp app, LinkStats stats, PenBridge bridge, Shortcuts shortcuts)
     {
         using (client)
         {
@@ -70,6 +70,7 @@ static class TestDriver
                         return JsonSerializer.Serialize(new { ok = true, path = arg });
                     }),
                     "inject" => SetInject(bridge, arg),
+                    "keys" => KeysTest.Run(app, bridge, shortcuts, arg.Length > 0 ? arg : "test-output"),
                     "e2e" => E2ETest.Run(app, bridge, arg.Length > 0 ? arg : "test-output"),
                     "quit" => Ui(app, () => { app.ExitThread(); return "{\"ok\":true}"; }),
                     _ => "{\"error\":\"unknown command\"}",

@@ -18,6 +18,9 @@ All notable changes to Nib (iPad + Apple Pencil Pro as a wired pen tablet for Wi
 - The iPad is mapped to the screen with the proportions kept: it uses a full-width band of the iPad with the screen's shape, so circles stay round and every corner of the screen is reachable. The iPad dims the area outside that band and outlines it.
 - "Pen input" switch in the tray menu, to turn the pen off without unplugging (it's on by default).
 - The live view shows whether pen input is on, the screen size it's mapped to, and the mapped band on the iPad preview.
+- Squeeze the Pencil to switch between brush and eraser: Nib presses E or B for you in Photoshop or Moko.
+- Double-tap the Pencil for a one-shot eyedropper: Nib holds Alt, your next tap picks the colour, and lifting the Pencil lets go of Alt. Double-tap again to cancel; it also cancels by itself after 6 seconds. Letting go of Alt never pops open the app's menu bar.
+- The live view shows the current tool (brush, eraser or eyedropper) and the last shortcut sent.
 - If the iPad never reports that the Pencil has left (for example, if the cable is pulled mid-stroke), Nib lifts the Windows pen by itself after half a second.
 
 ### Changed

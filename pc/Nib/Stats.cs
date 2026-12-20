@@ -8,13 +8,15 @@ public record StatsSnapshot(
     string State, string Status, int Connections, HelloPacket? Hello, double RttMs,
     int SamplesPerSecond, double LatencyAvgMs, double LatencyP95Ms, int LatencySamples,
     PenPacket? LastPen, int Squeezes, int DoubleTaps, string LastButton, long TotalPen,
-    bool PenInput, PixelRect? Screen, UnitRect? Area, long Injected, long InjectErrors, string LastInjectError, double InjectMicros);
+    bool PenInput, PixelRect? Screen, UnitRect? Area, long Injected, long InjectErrors, string LastInjectError, double InjectMicros,
+    string Tool, bool Eyedropper, string LastShortcut, string ShortcutError);
 
 /// <summary>Collects what arrives from the iPad for the live view and the test driver. Thread-safe.</summary>
 public sealed class LinkStats
 {
     readonly NibLink _link;
     readonly PenBridge _bridge;
+    readonly Shortcuts _shortcuts;
     readonly object _lock = new();
     readonly Queue<double> _arrivals = new();
     readonly Queue<(double t, double age)> _latency = new();
@@ -25,10 +27,11 @@ public sealed class LinkStats
     long _total;
     string _lastButton = "none";
 
-    public LinkStats(NibLink link, PenBridge bridge)
+    public LinkStats(NibLink link, PenBridge bridge, Shortcuts shortcuts)
     {
         _link = link;
         _bridge = bridge;
+        _shortcuts = shortcuts;
         link.Pen += OnPen;
         link.Button += OnButton;
     }
@@ -81,7 +84,8 @@ public sealed class LinkStats
             double p95 = ages.Length > 0 ? ages[Math.Min(ages.Length - 1, (int)(ages.Length * 0.95))] : double.NaN;
             return new(_link.State.ToString(), _link.StatusText, _link.Connections, _link.LastHello, _link.RttMs,
                 _arrivals.Count, avg, p95, ages.Length, _last, _squeezes, _taps, _lastButton, _total,
-                _bridge.Enabled, _bridge.Map?.Screen, _bridge.Map?.Area, _bridge.Injected, _bridge.Errors, _bridge.LastError, _bridge.InjectMicros);
+                _bridge.Enabled, _bridge.Map?.Screen, _bridge.Map?.Area, _bridge.Injected, _bridge.Errors, _bridge.LastError, _bridge.InjectMicros,
+                _shortcuts.Mode.ToString(), _shortcuts.EyedropperArmed, _shortcuts.LastAction, _shortcuts.LastError);
         }
     }
 

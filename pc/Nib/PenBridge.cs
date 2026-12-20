@@ -53,6 +53,7 @@ public sealed class PenBridge : IDisposable
     }
 
     public ScreenMap? Map => _map;
+    public bool InContact { get { lock (_lock) return _inContact; } }
     public long Injected => Interlocked.Read(ref _injected);
     public long Errors => Interlocked.Read(ref _errors);
     public string LastError => _lastError;
@@ -112,11 +113,16 @@ public sealed class PenBridge : IDisposable
                 _errors++;
                 _lastError = e.Message;
             }
+            bool ended = _inContact && !s.InContact;
             _inRange = s.InRange;
             _inContact = s.InContact;
             _lastSample = NibLink.PcNow;
+            if (ended) StrokeEnded?.Invoke();
         }
     }
+
+    /// <summary>The Pencil tip just left the glass (after the lift reached Windows). Raised on the injecting thread: keep it quick.</summary>
+    public event Action? StrokeEnded;
 
     void CheckRange()
     {
@@ -130,7 +136,9 @@ public sealed class PenBridge : IDisposable
     {
         if (!_inRange) return;
         try { _pen.Send(default); } catch { }
+        bool ended = _inContact;
         _inRange = _inContact = false;
+        if (ended) StrokeEnded?.Invoke();
     }
 
     /// <summary>For the end-to-end test: feed made-up samples as if they came from the iPad, with real ones ignored.</summary>

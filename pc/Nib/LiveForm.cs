@@ -99,6 +99,9 @@ public sealed class LiveForm : Form
         Row("Squeezes", s.Squeezes.ToString());
         Row("Double-taps", s.DoubleTaps.ToString());
         Row("Last button", s.LastButton);
+        Row("Tool", s.Eyedropper ? "eyedropper (Alt held)" : s.Tool == nameof(ToolMode.Eraser) ? "eraser" : "brush");
+        Row("Shortcut", s.LastShortcut);
+        if (s.ShortcutError.Length > 0) Row("Key error", s.ShortcutError);
 
         // preview of the iPad surface
         var area = new RectangleF(left.Right + pad, pad, ClientSize.Width - left.Right - 2 * pad, ClientSize.Height - 2 * pad);
