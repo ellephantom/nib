@@ -51,3 +51,8 @@ Nib for Windows lives in `D:\Tools\Nib`, with a Start menu shortcut. To install 
 3. Start **Nib** from the Start menu. It sits in the tray (bottom right, by the clock); it doesn't start with Windows.
 
 Double-click the tray icon for **Settings**: which monitor (or part of one) the iPad draws on, the pressure curve, and what squeeze and double-tap do. **Ctrl+Alt+M** switches monitors from anywhere. Your settings are kept in `%APPDATA%\Nib\settings.json`.
+
+### Start Nib when the iPad is plugged in (optional)
+
+- **PC:** run `D:\Projects\Nib\tool\start-with-ipad.ps1` once. Windows then starts Nib whenever the iPad connects (it watches for the "Apple iPad" connection entry in Windows' device log). Nothing runs before that, and Nib doesn't start at sign-in. To undo it, run `D:\Projects\Nib\tool\start-with-ipad.ps1 -Remove`.
+- **iPad:** in the **Shortcuts** app, go to **Automation** → **+** → **Charger** → **Is Connected** → **Run Immediately** (turn off **Notify When Run**) → **Next** → **New Blank Automation** → **Add Action** → **Open App** → **Nib** → **Done**. Nib then opens whenever a charger or the PC is plugged in. If the iPad is locked, it appears once you unlock it.
